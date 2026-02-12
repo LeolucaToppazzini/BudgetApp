@@ -1,0 +1,163 @@
+<script>
+
+  // Liste delle sottocategorie
+  const categorie = {
+  "Uscita": ["Alimenti", "Bollette", "Affitto", "Vestiti","Risparmi", "Risto-Bar", "Hi-Tech", "Abbonamenti", "Svago", "Altro"],
+  "Entrata": ["Salario", "Regali", "Rimborsi", "Entrate Extra", "Altro"]
+  };
+
+
+  // Funzione per cambiare pagina
+  function showPage(pageId) {
+    document.querySelectorAll('.page').forEach(p => p.style.display = 'none');
+    document.getElementById(pageId).style.display = 'block';
+  }
+
+  //riprovare questa dopo
+  //function showPage(pageId) {
+  //// Nasconde tutte le pagine
+  //document.querySelectorAll('.page').forEach(p => {
+  //  p.style.display = 'none';
+  //});
+  //// Mostra solo quella selezionata
+  //document.getElementById(pageId).style.display = 'block';
+  //}
+
+  // Funzione per inviare i dati
+  function handleForm() {
+    const status = document.getElementById('status');
+    const dati = {
+      descrizione: document.getElementById('descrizione').value,
+      macroTipo: document.getElementById('macroTipo').value,
+      tipologia: document.getElementById('tipologia').value,
+      sottocategoria: document.getElementById('sottocategoria').value,
+      importo: document.getElementById('importo').value
+    };
+
+    if(!dati.descrizione || !dati.importo) {
+      alert("Compila tutti i campi!");
+      return;
+    }
+
+    status.innerText = "Salvataggio...";
+    
+    google.script.run.withSuccessHandler(function(res) {
+      document.getElementById('expenseForm').reset();
+      status.innerText = res;
+      status.style.color = "green";
+      setTimeout(() => status.innerText = "", 3000);
+    }).aggiungiMovimento(dati);
+  }
+
+  function loadHistory() {
+  const content = document.getElementById('history-content');
+  content.innerHTML = '<p style="text-align:center">Caricamento in corso...</p>';
+  
+  google.script.run.withSuccessHandler(function(res) {
+    const riepilogo = res.dati;
+    const anno = "2026"; // TODO: anno hardcoded - fare più pagine?quanto può pesare il caricamento?
+    content.innerHTML = "";
+    
+    if (!riepilogo[anno]) {
+      content.innerHTML = "<p>Nessun dato per questo anno.</p>";
+      return;
+    }
+
+    const mesiOrd = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"];
+    
+    // Gestione  mesi presenti
+    const mesiPresenti = Object.keys(riepilogo[anno]).sort((a, b) => mesiOrd.indexOf(a) - mesiOrd.indexOf(b));
+
+    mesiPresenti.forEach(mese => {
+      const datiMese = riepilogo[anno][mese];
+      let totEntrate = 0;
+      let totUscite = 0;
+
+      let cardHtml = `<div class="month-card">
+        <div class="month-header"><span>${mese}</span> <span>${anno}</span></div>`;
+
+      const sezioni = [
+        { id: "uscita fissa", label: "Uscite Fisse" },
+        { id: "uscita extra", label: "Uscite Extra" },
+        { id: "entrata fissa", label: "Entrate Fisse" },
+        { id: "entrata extra", label: "Entrate Extra" }
+      ];
+
+      sezioni.forEach(sez => {
+        const voci = datiMese[sez.id] || {};
+        cardHtml += `<div class="section-title">${sez.label}</div><table class="data-table">`;
+        
+        if (Object.keys(voci).length === 0) {
+          cardHtml += `<tr><td>Nessuna voce</td><td class="amount">0.00 €</td></tr>`;
+        } else {
+          for (const [sub, importo] of Object.entries(voci)) {
+            const val = Math.abs(importo);
+            cardHtml += `<tr><td>${sub}</td><td class="amount">${val.toFixed(2)} €</td></tr>`;
+            if (sez.id.includes("entrata")) totEntrate += val;
+            else totUscite += val;
+          }
+        }
+        cardHtml += `</table>`;
+      });
+
+      const diff = totEntrate - totUscite;
+      cardHtml += `
+        <div class="month-footer">
+          <div class="total-row"><span>Totale Entrate</span><span class="positive">+${totEntrate.toFixed(2)} €</span></div>
+          <div class="total-row"><span>Totale Uscite</span><span class="negative">-${totUscite.toFixed(2)} €</span></div>
+          <div class="total-row grand-total"><span>Differenza</span><span class="${diff >= 0 ? 'positive' : 'negative'}">${diff.toFixed(2)} €</span></div>
+        </div>
+      </div>`;
+      
+      content.innerHTML += cardHtml;
+    });
+  }).getHistoryData();
+  }
+
+  // Funzione per aggiornare la tendina
+  function updateSubcategories() {
+  const isEntrata = document.getElementById('radioEntrata').checked;
+  const tipo = isEntrata ? "Entrata" : "Uscita";
+  const select = document.getElementById('sottocategoria');
+  
+  select.innerHTML = categorie[tipo].map(cat => `<option value="${cat}">${cat}</option>`).join('');
+  }
+
+  // Chiamiamo la funzione al caricamento per popolare la prima volta
+  window.addEventListener('load', updateSubcategories);
+
+  // Aggiorna handleForm per leggere i radio button
+  function handleForm() {
+  const status = document.getElementById('status');
+  
+  // Leggiamo i valori dei radio button selezionati
+  const macroTipo = document.querySelector('input[name="macroTipo"]:checked').value;
+  const tipologia = document.querySelector('input[name="tipologia"]:checked').value;
+
+  const dati = {
+    descrizione: document.getElementById('descrizione').value,
+    macroTipo: macroTipo,
+    tipologia: tipologia,
+    sottocategoria: document.getElementById('sottocategoria').value,
+    importo: document.getElementById('importo').value
+  };
+
+  if(!dati.descrizione || !dati.importo) {
+    alert("Compila tutti i campi!");
+    return;
+  }
+
+  status.innerText = "Salvataggio...";
+  
+  google.script.run.withSuccessHandler(function(res) {
+    document.getElementById('expenseForm').reset();
+    updateSubcategories(); // Resetta anche le tendine correttamente
+    status.innerText = res;
+    status.style.color = "green";
+    setTimeout(() => status.innerText = "", 3000);
+  }).aggiungiMovimento(dati);
+  }
+
+
+
+</script>

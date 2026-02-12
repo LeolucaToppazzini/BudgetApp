@@ -1,0 +1,155 @@
+<style>
+  /* RESET E BASI */
+  body { 
+    font-family: 'Inter', -apple-system, sans-serif; 
+    background-color: #f8f9fa; 
+    margin: 0; 
+    padding: 0; 
+    padding-bottom: 80px; /* Spazio per la navbar */
+    color: #333; 
+  }
+  
+  .container { 
+    padding: 15px; 
+    max-width: 600px; 
+    margin: auto; 
+  }
+
+  /* STILE TITOLI */
+  h2 { color: #1a73e8; text-align: center; margin-top: 20px; }
+
+  /* STILE FORM DI INSERIMENTO */
+  label { 
+    font-weight: bold; 
+    display: block; 
+    margin: 15px 0 5px; 
+    color: #555; 
+    font-size: 14px;
+  }
+  
+  input, select { 
+    width: 100%; 
+    padding: 12px; 
+    border: 1px solid #ddd; 
+    border-radius: 10px; 
+    box-sizing: border-box; 
+    font-size: 16px; 
+    background: white;
+  }
+  
+  button { 
+    width: 100%; 
+    background-color: #1a73e8; 
+    color: white; 
+    padding: 16px; 
+    border: none; 
+    border-radius: 12px; 
+    font-size: 18px; 
+    font-weight: bold; 
+    margin-top: 20px;
+    cursor: pointer; 
+    box-shadow: 0 4px 6px rgba(26, 115, 232, 0.2);
+  }
+  
+  button:active { transform: scale(0.98); background-color: #1557b0; }
+
+  /* STILE NAVBAR MOBILE */
+  .navbar { 
+    position: fixed; 
+    bottom: 0; 
+    width: 100%; 
+    background: white; 
+    display: flex; 
+    border-top: 1px solid #eee; 
+    height: 65px; 
+    box-shadow: 0 -2px 10px rgba(0,0,0,0.05);
+    z-index: 1000;
+  }
+  
+  .nav-item { 
+    flex: 1; 
+    display: flex; 
+    align-items: center; 
+    justify-content: center; 
+    font-weight: 600; 
+    color: #5f6368; 
+    font-size: 13px;
+    text-transform: uppercase;
+    cursor: pointer; 
+    transition: 0.3s;
+  }
+  
+  .nav-item:hover { color: #1a73e8; background: #f8f9fa; }
+
+  /* STILE RIEPILOGO (CARDS) */
+  .month-card { 
+    background: white; 
+    border-radius: 16px; 
+    box-shadow: 0 4px 12px rgba(0,0,0,0.05); 
+    margin-bottom: 25px; 
+    overflow: hidden; 
+    border: 1px solid #eee; 
+  }
+  
+  .month-header { 
+    background: #1a73e8; 
+    color: white; 
+    padding: 12px 20px; 
+    font-weight: bold; 
+    text-transform: capitalize; 
+    display: flex; 
+    justify-content: space-between; 
+  }
+
+  .section-title { 
+    background: #f1f3f4; 
+    padding: 8px 20px; 
+    font-size: 11px; 
+    font-weight: 700; 
+    text-transform: uppercase; 
+    color: #5f6368; 
+  }
+  
+  .data-table { width: 100%; border-collapse: collapse; }
+  .data-table td { padding: 12px 20px; border-bottom: 1px solid #f8f9fa; font-size: 14px; }
+  
+  .amount { text-align: right; font-weight: 600; }
+  .positive { color: #2e7d32; }
+  .negative { color: #d32f2f; }
+
+  .month-footer { background: #fff; border-top: 2px solid #eee; padding: 15px 20px; }
+  .total-row { display: flex; justify-content: space-between; margin-bottom: 5px; font-size: 13px; }
+  .grand-total { border-top: 1px solid #eee; margin-top: 10px; padding-top: 10px; font-weight: 800; font-size: 16px; }
+
+  .year-display { font-size: 24px; font-weight: 800; color: #1a73e8; text-align: center; margin-bottom: 20px; }
+
+  /* Stile per i Radio Button a forma di pulsante */
+.radio-group {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 15px;
+}
+
+.radio-group input[type="radio"] {
+  display: none; 
+}
+
+.radio-label {
+  flex: 1;
+  text-align: center;
+  padding: 12px;
+  background: #fff;
+  border: 2px solid #ddd;
+  border-radius: 10px;
+  cursor: pointer;
+  font-weight: 600;
+  margin: 0 !important;
+  transition: 0.2s;
+}
+
+.radio-group input[type="radio"]:checked + .radio-label {
+  background: #1a73e8;
+  color: white;
+  border-color: #1a73e8;
+}
+</style>

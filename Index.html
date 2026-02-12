@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <base target="_top">
+    <?!= include('Style'); ?>
+  </head>
+  <body>
+    <div id="main-container">
+      
+      <div id="page-form" class="page">
+        <?!= include('Form'); ?>
+      </div>
+
+      <div id="page-history" class="page" style="display:none;">
+        <div class="container">
+          <div class="year-nav">
+            <h2 id="currentYearDisplay" class="year-display">2026</h2>
+          </div>
+          <div id="history-content">
+            </div>
+        </div>
+      </div>
+
+      <div id="page-stats" class="page" style="display:none;">
+        <h2>Statistiche</h2>
+        <p>grafici vari</p>
+      </div>
+
+      <nav class="navbar">
+        <div class="nav-item" onclick="showPage('page-form')">Inserisci</div>
+        <div class="nav-item" onclick="showPage('page-history'); loadHistory();">Riepilogo</div>
+        <div class="nav-item" onclick="showPage('page-stats')">Dashboard</div>
+      </nav>
+
+    </div>
+
+    <?!= include('JavaScript'); ?>
+  </body>
+</html>
