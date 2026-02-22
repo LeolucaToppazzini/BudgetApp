@@ -1,19 +1,23 @@
 <script>
 
-  // Liste delle sottocategorie
-  const categorie = {
-  "Uscita": ["Alimenti", "Bollette", "Affitto", "Vestiti","Risparmi", "Risto-Bar", "Hi-Tech", "Abbonamenti", "Svago", "Altro"],
-  "Entrata": ["Salario", "Regali", "Rimborsi", "Entrate Extra", "Altro"]
-  };
+  // Matrice completa delle combinazioni
+  const categorieMatrice = {
+    "Uscita-Fissa": ["Affitto","Bollette","Alimentari e casalinghi" ,"Healthcare", "Tasse P.IVA", "Altro"],
+    "Uscita-Extra": [ "Vestiti", "Risto-Bar","Tabacco", "Hi-Tech","Abbonamenti", "Svago", "Regali", "Altro"],
+    "Uscita-Risparmio": [ "Investimenti", "Salvadanaio","Fondo Emergenza", "Fondo Pensione", "Altro"],
 
+    "Entrata-Fissa": ["Salario", "Fatture P.IVA", "Altro"],
+    "Entrata-Extra": ["Regali", "Rimborsi", "Vendita Usato", "Bonus", "Altro"],
+    "Entrata-Risparmio": ["Prelievo Risparmi", "Disinvestimento", "Altro"]
+  };
+  
+  
 
   // Funzione per cambiare pagina
   function showPage(pageId) {
     document.querySelectorAll('.page').forEach(p => p.style.display = 'none');
     document.getElementById(pageId).style.display = 'block';
   }
-
-  //riprovare questa dopo
   //function showPage(pageId) {
   //// Nasconde tutte le pagine
   //document.querySelectorAll('.page').forEach(p => {
@@ -25,17 +29,30 @@
 
   // Funzione per inviare i dati
   function handleForm() {
+
     const status = document.getElementById('status');
+
+    //valori dei radio button
+    const macroTipo = document.querySelector('input[name="macroTipo"]:checked').value;
+    const tipologia = document.querySelector('input[name="tipologia"]:checked').value;
+    
+    // descrizione: Se vuota, impostato "non specificato"
+    let descrizioneInput = document.getElementById('descrizione').value.trim();
+    if (descrizioneInput === "") {
+      descrizioneInput = "non specificato";
+    }
+  
     const dati = {
-      descrizione: document.getElementById('descrizione').value,
-      macroTipo: document.getElementById('macroTipo').value,
-      tipologia: document.getElementById('tipologia').value,
+      descrizione: descrizioneInput,
+      macroTipo: macroTipo,
+      tipologia: tipologia,
       sottocategoria: document.getElementById('sottocategoria').value,
       importo: document.getElementById('importo').value
     };
-
-    if(!dati.descrizione || !dati.importo) {
-      alert("Compila tutti i campi!");
+  
+    // L'unico campo davvero obbligatorio ora è l'importo
+    if(!dati.importo) {
+      alert("Inserisci l'importo!");
       return;
     }
 
@@ -55,7 +72,7 @@
   
   google.script.run.withSuccessHandler(function(res) {
     const riepilogo = res.dati;
-    const anno = "2026"; // TODO: anno hardcoded - fare più pagine?quanto può pesare il caricamento?
+    const anno = "2026"; // TODO: anno hardcoded - cambiare
     content.innerHTML = "";
     
     if (!riepilogo[anno]) {
@@ -117,50 +134,52 @@
   }).getHistoryData();
   }
 
-  // Funzione per aggiornare la tendina
+  // Funzione aggiornata per gestire la combinazione di due radio button
   function updateSubcategories() {
-  const isEntrata = document.getElementById('radioEntrata').checked;
-  const tipo = isEntrata ? "Entrata" : "Uscita";
-  const select = document.getElementById('sottocategoria');
-  
-  select.innerHTML = categorie[tipo].map(cat => `<option value="${cat}">${cat}</option>`).join('');
+    const macro = document.querySelector('input[name="macroTipo"]:checked').value;
+    const tipo = document.querySelector('input[name="tipologia"]:checked').value;
+    const combinazione = `${macro}-${tipo}`;
+
+    const select = document.getElementById('sottocategoria');
+    const opzioni = categorieMatrice[combinazione] || ["Altro"];
+
+    select.innerHTML = opzioni.map(cat => `<option value="${cat}">${cat}</option>`).join('');
   }
 
   // Chiamiamo la funzione al caricamento per popolare la prima volta
   window.addEventListener('load', updateSubcategories);
 
   // Aggiorna handleForm per leggere i radio button
-  function handleForm() {
-  const status = document.getElementById('status');
-  
-  // Leggiamo i valori dei radio button selezionati
-  const macroTipo = document.querySelector('input[name="macroTipo"]:checked').value;
-  const tipologia = document.querySelector('input[name="tipologia"]:checked').value;
-
-  const dati = {
-    descrizione: document.getElementById('descrizione').value,
-    macroTipo: macroTipo,
-    tipologia: tipologia,
-    sottocategoria: document.getElementById('sottocategoria').value,
-    importo: document.getElementById('importo').value
-  };
-
-  if(!dati.descrizione || !dati.importo) {
-    alert("Compila tutti i campi!");
-    return;
-  }
-
-  status.innerText = "Salvataggio...";
-  
-  google.script.run.withSuccessHandler(function(res) {
-    document.getElementById('expenseForm').reset();
-    updateSubcategories(); // Resetta anche le tendine correttamente
-    status.innerText = res;
-    status.style.color = "green";
-    setTimeout(() => status.innerText = "", 3000);
-  }).aggiungiMovimento(dati);
-  }
-
+//function handleForm() {
+//const status = document.getElementById('status');
+//
+//// Leggiamo i valori dei radio button selezionati
+//const macroTipo = document.querySelector('input[name="macroTipo"]:checked').value;
+//const tipologia = document.querySelector('input[name="tipologia"]:checked').value;
+//
+//const dati = {
+//  descrizione: document.getElementById('descrizione').value,
+//  macroTipo: macroTipo,
+//  tipologia: tipologia,
+//  sottocategoria: document.getElementById('sottocategoria').value,
+//  importo: document.getElementById('importo').value
+//};
+//
+//if(!dati.descrizione || !dati.importo) {
+//  alert("Compila tutti i campi!");
+//  return;
+//}
+//
+//status.innerText = "Salvataggio...";
+//
+//google.script.run.withSuccessHandler(function(res) {
+//  document.getElementById('expenseForm').reset();
+//  updateSubcategories(); // Resetta anche le tendine correttamente
+//  status.innerText = res;
+//  status.style.color = "green";
+//  setTimeout(() => status.innerText = "", 3000);
+//}).aggiungiMovimento(dati);
+//}
 
 
 </script>
