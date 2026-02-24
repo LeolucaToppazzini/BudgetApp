@@ -153,4 +153,19 @@
   color: white;
   border-color: #1a73e8;
 }
+
+.sub-nav { display: flex; background: #eee; border-radius: 12px; margin-bottom: 20px; padding: 5px; }
+.sub-nav-item { flex: 1; text-align: center; padding: 10px; border-radius: 8px; font-weight: bold; cursor: pointer; transition: 0.3s; font-size: 14px; }
+.sub-nav-item.active { background: #1a73e8; color: white; }
+
+.filter-group { display: flex; gap: 10px; margin-bottom: 15px; }
+.filter-group select { flex: 1; border: 1px solid #ccc; }
+
+/* Stile per la lista spese mensile */
+.entry-card { background: white; padding: 12px; border-radius: 10px; margin-bottom: 8px; border-left: 5px solid #ccc; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+.entry-card.uscita { border-left-color: #d32f2f; }
+.entry-card.entrata { border-left-color: #2e7d32; }
+.entry-top { display: flex; justify-content: space-between; font-size: 0.8em; color: #666; margin-bottom: 4px; }
+.entry-mid { font-weight: bold; font-size: 1.1em; }
+.entry-desc { font-size: 0.9em; color: #555; font-style: italic; }
 </style>

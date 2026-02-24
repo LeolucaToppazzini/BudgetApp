@@ -150,36 +150,116 @@
   window.addEventListener('load', updateSubcategories);
 
   // Aggiorna handleForm per leggere i radio button
-//function handleForm() {
-//const status = document.getElementById('status');
-//
-//// Leggiamo i valori dei radio button selezionati
-//const macroTipo = document.querySelector('input[name="macroTipo"]:checked').value;
-//const tipologia = document.querySelector('input[name="tipologia"]:checked').value;
-//
-//const dati = {
-//  descrizione: document.getElementById('descrizione').value,
-//  macroTipo: macroTipo,
-//  tipologia: tipologia,
-//  sottocategoria: document.getElementById('sottocategoria').value,
-//  importo: document.getElementById('importo').value
-//};
-//
-//if(!dati.descrizione || !dati.importo) {
-//  alert("Compila tutti i campi!");
-//  return;
-//}
-//
-//status.innerText = "Salvataggio...";
-//
-//google.script.run.withSuccessHandler(function(res) {
-//  document.getElementById('expenseForm').reset();
-//  updateSubcategories(); // Resetta anche le tendine correttamente
-//  status.innerText = res;
-//  status.style.color = "green";
-//  setTimeout(() => status.innerText = "", 3000);
-//}).aggiungiMovimento(dati);
-//}
+  //function handleForm() {
+  //const status = document.getElementById('status');
+  //
+  //// Leggiamo i valori dei radio button selezionati
+  //const macroTipo = document.querySelector('input[name="macroTipo"]:checked').  value;
+  //const tipologia = document.querySelector('input[name="tipologia"]:checked').  value;
+  //
+  //const dati = {
+  //  descrizione: document.getElementById('descrizione').value,
+  //  macroTipo: macroTipo,
+  //  tipologia: tipologia,
+  //  sottocategoria: document.getElementById('sottocategoria').value,
+  //  importo: document.getElementById('importo').value
+  //};
+  //
+  //if(!dati.descrizione || !dati.importo) {
+  //  alert("Compila tutti i campi!");
+  //  return;
+  //}
+  //
+  //status.innerText = "Salvataggio...";
+  //
+  //google.script.run.withSuccessHandler(function(res) {
+  //  document.getElementById('expenseForm').reset();
+  //  updateSubcategories(); // Resetta anche le tendine correttamente
+  //  status.innerText = res;
+  //  status.style.color = "green";
+  //  setTimeout(() => status.innerText = "", 3000);
+  //}).aggiungiMovimento(dati);
+  //}
 
+  // Funzione per switchare tra Generale e Mensile
+    function switchHistoryMode(mode) {
+      document.getElementById('history-generale').style.display = mode ==='generale' ? 'block' : 'none';
+      document.getElementById('history-mensile').style.display = mode ==='mensile' ? 'block' : 'none';
+      document.getElementById('btn-gen').classList.toggle('active', mode ==='generale');
+      document.getElementById('btn-men').classList.toggle('active', mode ==='mensile');
+
+      if(mode === 'mensile') {
+        initMensileFilters();
+        loadMensile();
+      } else {
+        loadHistory(); // Ricarica il generale
+      }
+    }
+
+    function initMensileFilters() {
+      const annoSel = document.getElementById('filterAnno');
+      if (annoSel.options.length === 0) {
+        const anni = ["2026", "2025"]; // prova
+        annoSel.innerHTML = anni.map(a => `<option value="${a}">${a}</option>`).join('');
+        // Imposta mese corrente di default
+        const mesi = ["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
+        document.getElementById('filterMese').value = mesi[new Date().getMonth()];
+      }
+    }
+
+
+   function loadMensile() {
+     const content = document.getElementById('mensile-content');
+     const anno = document.getElementById('filterAnno').value;
+     const meseNome = document.getElementById('filterMese').value.toLowerCase();
+     content.innerHTML = "<p style='text-align:center'>Caricamento...</p>";
+
+     const mesiMappa = {
+       "gennaio": "01", "febbraio": "02", "marzo": "03", "aprile": "04", "maggio": "05", "giugno": "06",
+       "luglio": "07", "agosto": "08", "settembre": "09", "ottobre": "10", "novembre": "11", "dicembre": "12"
+     };
+
+     google.script.run.withSuccessHandler(function(rows) {
+       if (!rows || rows.length <= 1) {
+         content.innerHTML = "Nessun dato.";
+         return;
+       }
+
+       let html = "";
+       let trovati = 0;
+       const meseTarget = mesiMappa[meseNome];
+
+       // Partiamo dalla fine (escludendo l'intestazione)
+       for (let i = rows.length - 1; i >= 1; i--) {
+         const riga = rows[i];
+         const dataTesto = riga[0]; // Es: "07/02/2026"
+
+         if (!dataTesto) continue;
+
+         // Dividiamo la data usando lo slash /
+         const partiData = dataTesto.split("/"); 
+         const g = partiData[0];
+         const m = partiData[1];
+         const a = partiData[2];
+
+         if (m === meseTarget && a === anno) {
+           trovati++;
+           const isUscita = riga[2] === "Uscita";
+           const importo = riga[5].replace("€", "").trim(); // Pulizia simboli se presenti
+
+           html += `
+             <div class="entry-card ${isUscita ? 'uscita' : 'entrata'}">
+               <div class="entry-top">
+                 <span>${dataTesto} - ${riga[3]} (${riga[4]})</span>
+                 <span class="${isUscita ? 'negative' : 'positive'}">${parseFloat(importo).toFixed(2)} €</span>
+               </div>
+               <div class="entry-mid">${riga[1]}</div>
+             </div>`;
+         }
+       }
+
+       content.innerHTML = trovati > 0 ? html : `<p style='text-align:center'>Nessun movimento per ${meseNome} ${anno}.</p>`;
+     }).getRawData();
+   }
 
 </script>

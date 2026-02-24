@@ -64,3 +64,12 @@ function getHistoryData() {
     saldoPartenza: SALDO_INIZIALE
   };
 }
+
+
+function getRawData() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const foglio = ss.getSheetByName("Movimenti");
+  if (!foglio) return [];
+  
+  return foglio.getDataRange().getDisplayValues(); 
+}
