@@ -32,11 +32,11 @@
 
     const status = document.getElementById('status');
 
-    //valori dei radio button
+    // Leggiamo i valori dei radio button
     const macroTipo = document.querySelector('input[name="macroTipo"]:checked').value;
     const tipologia = document.querySelector('input[name="tipologia"]:checked').value;
     
-    // descrizione: Se vuota, impostato "non specificato"
+    // LOGICA DESCRIZIONE: Se vuota, metti "non specificato"
     let descrizioneInput = document.getElementById('descrizione').value.trim();
     if (descrizioneInput === "") {
       descrizioneInput = "non specificato";
@@ -72,7 +72,7 @@
   
   google.script.run.withSuccessHandler(function(res) {
     const riepilogo = res.dati;
-    const anno = "2026"; // TODO: anno hardcoded - cambiare
+    const anno = "2026"; // Per ora fisso, possiamo renderlo dinamico
     content.innerHTML = "";
     
     if (!riepilogo[anno]) {
@@ -82,7 +82,7 @@
 
     const mesiOrd = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"];
     
-    // Gestione  mesi presenti
+    // Ordiniamo i mesi presenti
     const mesiPresenti = Object.keys(riepilogo[anno]).sort((a, b) => mesiOrd.indexOf(a) - mesiOrd.indexOf(b));
 
     mesiPresenti.forEach(mese => {
@@ -261,5 +261,174 @@
        content.innerHTML = trovati > 0 ? html : `<p style='text-align:center'>Nessun movimento per ${meseNome} ${anno}.</p>`;
      }).getRawData();
    }
+   // Funzione per switchare tra Generale e Mensile nella DASHBOARD
+    function switchDashMode(mode) {
+      // Mostra/nascondi i div corretti
+      document.getElementById('dash-generale').style.display = mode === 'generale' ? 'block' : 'none';
+      document.getElementById('dash-mensile').style.display = mode === 'mensile' ? 'block' : 'none';
+
+      // Cambia il colore del pulsante attivo
+      document.getElementById('btn-dash-gen').classList.toggle('active', mode === 'generale');
+      document.getElementById('btn-dash-men').classList.toggle('active', mode === 'mensile');
+
+      if(mode === 'mensile') {
+        initDashFilters();
+        loadDashMensile(); // Funzione che creeremo tra poco
+      } else {
+        loadDashGenerale(); // Funzione che creeremo tra poco
+      }
+    }
+
+    // Funzione per inizializzare le tendine della dashboard mensile
+    function initDashFilters() {
+      const annoSel = document.getElementById('dashFilterAnno');
+      if (annoSel.options.length === 0) {
+        const anni = ["2026", "2025"]; // Mettiamo 2026 come base
+        annoSel.innerHTML = anni.map(a => `<option value="${a}">${a}</option>`).join('');
+
+        const mesi = ["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
+        document.getElementById('dashFilterMese').value = mesi[new Date().getMonth()];
+      }
+    }
+
+    // Funzioni "Segnaposto" (le riempiremo nel prossimo passaggio)
+    function loadDashGenerale() {
+      console.log("Caricamento Dashboard Generale...");
+      // Qui inseriremo il calcolo con i 4486 €
+    }
+
+    // Variabili globali per memorizzare il grafico e i dati del mese
+    let myChart = null;
+    let currentMonthData = [];
+    
+    function loadDashMensile() {
+      const anno = document.getElementById('dashFilterAnno').value;
+      const meseNome = document.getElementById('dashFilterMese').value.toLowerCase();
+      
+      document.getElementById('dash-mensile-info').innerHTML = "Caricamento dati...";
+    
+      const mesiMappa = {
+        "gennaio": "01", "febbraio": "02", "marzo": "03", "aprile": "04", "maggio": "05", "giugno": "06",
+        "luglio": "07", "agosto": "08", "settembre": "09", "ottobre": "10", "novembre": "11", "dicembre": "12"
+      };
+    
+      google.script.run.withSuccessHandler(function(rows) {
+        if (!rows || rows.length <= 1) {
+          document.getElementById('dash-mensile-info').innerHTML = "Nessun dato nel foglio.";
+          if(myChart) myChart.destroy();
+          return;
+        }
+    
+        const meseTarget = mesiMappa[meseNome];
+        currentMonthData = []; // Svuotiamo i vecchi dati
+    
+        // Filtriamo solo i dati del mese selezionato
+        for (let i = 1; i < rows.length; i++) {
+          const riga = rows[i];
+          if (!riga[0]) continue;
+          
+          const partiData = riga[0].toString().split("/"); 
+          if (partiData[1] === meseTarget && partiData[2] === anno) {
+            currentMonthData.push(riga);
+          }
+        }
+    
+        if (currentMonthData.length === 0) {
+          document.getElementById('dash-mensile-info').innerHTML = `Nessun movimento registrato a ${meseNome} ${anno}.`;
+          if(myChart) myChart.destroy();
+        } else {
+          document.getElementById('dash-mensile-info').innerHTML = "";
+          renderMonthlyChart(); // Disegna il grafico con i dati scaricati
+        }
+      }).getRawData();
+    }
+    
+    // Funzione che disegna/aggiorna il grafico
+    function renderMonthlyChart() {
+      if (currentMonthData.length === 0) return;
+    
+      // Legge il valore dal nuovo toggle
+      const viewLevel = document.querySelector('input[name="dashViewLevel"]:checked').value;
+      const aggregati = {};
+    
+      const backgroundColors = [];
+    
+      currentMonthData.forEach(riga => {
+        const macro = riga[2]; // Uscita o Entrata
+        const tipo = riga[3];  // Fissa, Extra, Risparmio
+        const importoStr = riga[5] ? riga[5].toString().replace("€", "").trim() : "0";
+        const importo = Math.abs(parseFloat(importoStr));
+    
+        let chiave = "";
+        let isEntrata = macro === "Entrata";
+    
+        // VISTA 1 (Generale) o VISTA 2 (Dettaglio Tipologia)
+        if (viewLevel === "1") {
+          chiave = macro;
+        } else if (viewLevel === "2") {
+          chiave = `${macro} ${tipo}`; // Es: "Uscita Fissa"
+        }
+    
+        // Sommiamo gli importi
+        if (!aggregati[chiave]) {
+          aggregati[chiave] = { somma: 0, isEntrata: isEntrata };
+        }
+        aggregati[chiave].somma += importo;
+      });
+    
+      const etichette = Object.keys(aggregati);
+      const valori = etichette.map(k => aggregati[k].somma);
+    
+      // Palette di colori: sfumature per differenziare le fette nella Vista 2
+      let greenIndex = 0;
+      let redIndex = 0;
+      const greens = ['#2e7d32', '#4caf50', '#81c784']; // Verdi (Entrate)
+      const reds = ['#c62828', '#e53935', '#ef5350'];   // Rossi (Uscite)
+    
+      etichette.forEach(k => {
+        if (aggregati[k].isEntrata) {
+          backgroundColors.push(greens[greenIndex % greens.length]);
+          greenIndex++;
+        } else {
+          backgroundColors.push(reds[redIndex % reds.length]);
+          redIndex++;
+        }
+      });
+    
+      // Distrugge il grafico precedente se esiste
+      if (myChart) {
+        myChart.destroy();
+      }
+    
+      // Crea la nuova ciambella
+      const ctx = document.getElementById('monthlyChart').getContext('2d');
+      myChart = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: etichette,
+          datasets: [{
+            data: valori,
+            backgroundColor: backgroundColors,
+            borderWidth: 2,
+            borderColor: '#ffffff'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 13 } } },
+            tooltip: {
+              callbacks: {
+                label: function(context) {
+                  return ' ' + context.label + ': ' + context.raw.toFixed(2) + ' €';
+                }
+              }
+            }
+          },
+          cutout: '65%' // Buco centrale
+        }
+      });
+    }
 
 </script>
