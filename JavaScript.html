@@ -300,6 +300,7 @@
     // Variabili globali per memorizzare il grafico e i dati del mese
     let myChart = null;
     let currentMonthData = [];
+    let myPercentChart = null;
     
     function loadDashMensile() {
       const anno = document.getElementById('dashFilterAnno').value;
@@ -313,16 +314,18 @@
       };
     
       google.script.run.withSuccessHandler(function(rows) {
+        // 1. Se non c'è proprio nessun dato nel foglio
         if (!rows || rows.length <= 1) {
           document.getElementById('dash-mensile-info').innerHTML = "Nessun dato nel foglio.";
-          if(myChart) myChart.destroy();
+          if (myChart) myChart.destroy();
+          if (myPercentChart) myPercentChart.destroy(); // Svuota anche la torta
           return;
         }
     
         const meseTarget = mesiMappa[meseNome];
         currentMonthData = []; // Svuotiamo i vecchi dati
     
-        // Filtriamo solo i dati del mese selezionato
+        // 2. Filtriamo solo i dati del mese selezionato
         for (let i = 1; i < rows.length; i++) {
           const riga = rows[i];
           if (!riga[0]) continue;
@@ -333,12 +336,17 @@
           }
         }
     
+        // 3. Se il mese selezionato è vuoto
         if (currentMonthData.length === 0) {
           document.getElementById('dash-mensile-info').innerHTML = `Nessun movimento registrato a ${meseNome} ${anno}.`;
-          if(myChart) myChart.destroy();
-        } else {
+          if (myChart) myChart.destroy();
+          if (myPercentChart) myPercentChart.destroy(); // Svuota anche la torta
+        } 
+        // 4. Se ci sono dati, disegna ENTRAMBI i grafici
+        else {
           document.getElementById('dash-mensile-info').innerHTML = "";
-          renderMonthlyChart(); // Disegna il grafico con i dati scaricati
+          renderMonthlyChart();   // Disegna la Ciambella
+          renderPercentChart();   // Disegna la Torta percentuale
         }
       }).getRawData();
     }
@@ -346,45 +354,45 @@
     // Funzione che disegna/aggiorna il grafico
     function renderMonthlyChart() {
       if (currentMonthData.length === 0) return;
-    
+
       // Legge il valore dal nuovo toggle
       const viewLevel = document.querySelector('input[name="dashViewLevel"]:checked').value;
       const aggregati = {};
-    
+
       const backgroundColors = [];
-    
+
       currentMonthData.forEach(riga => {
         const macro = riga[2]; // Uscita o Entrata
         const tipo = riga[3];  // Fissa, Extra, Risparmio
         const importoStr = riga[5] ? riga[5].toString().replace("€", "").trim() : "0";
         const importo = Math.abs(parseFloat(importoStr));
-    
+
         let chiave = "";
         let isEntrata = macro === "Entrata";
-    
+
         // VISTA 1 (Generale) o VISTA 2 (Dettaglio Tipologia)
         if (viewLevel === "1") {
           chiave = macro;
         } else if (viewLevel === "2") {
           chiave = `${macro} ${tipo}`; // Es: "Uscita Fissa"
         }
-    
+
         // Sommiamo gli importi
         if (!aggregati[chiave]) {
           aggregati[chiave] = { somma: 0, isEntrata: isEntrata };
         }
         aggregati[chiave].somma += importo;
       });
-    
+
       const etichette = Object.keys(aggregati);
       const valori = etichette.map(k => aggregati[k].somma);
-    
+
       // Palette di colori: sfumature per differenziare le fette nella Vista 2
       let greenIndex = 0;
       let redIndex = 0;
       const greens = ['#2e7d32', '#4caf50', '#81c784']; // Verdi (Entrate)
       const reds = ['#c62828', '#e53935', '#ef5350'];   // Rossi (Uscite)
-    
+
       etichette.forEach(k => {
         if (aggregati[k].isEntrata) {
           backgroundColors.push(greens[greenIndex % greens.length]);
@@ -394,12 +402,12 @@
           redIndex++;
         }
       });
-    
+
       // Distrugge il grafico precedente se esiste
       if (myChart) {
         myChart.destroy();
       }
-    
+
       // Crea la nuova ciambella
       const ctx = document.getElementById('monthlyChart').getContext('2d');
       myChart = new Chart(ctx, {
@@ -427,6 +435,100 @@
             }
           },
           cutout: '65%' // Buco centrale
+        }
+      });
+    }
+
+    // Funzione per il Grafico a Torta Percentuale
+    function renderPercentChart() {
+      if (currentMonthData.length === 0) return;
+    
+      const macroScelto = document.querySelector('input[name="percMacro"]:checked').value;
+      const viewLevel = document.querySelector('input[name="percView"]:checked').value;
+      
+      const aggregati = {};
+      let totaleMacro = 0;
+    
+      // Colori fissi per Tipologia per avere coerenza visiva
+      const colorMap = {
+        "Fissa": macroScelto === "Uscita" ? "#c62828" : "#2e7d32", // Rosso scuro / Verde scuro
+        "Extra": macroScelto === "Uscita" ? "#ef5350" : "#66bb6a", // Rosso chiaro / Verde chiaro
+        "Risparmio": "#ffb300" // Giallo/Arancio per il risparmio
+      };
+      
+      const backgroundColors = [];
+    
+      currentMonthData.forEach(riga => {
+        const macro = riga[2];
+        if (macro !== macroScelto) return; // Seleziona solo Uscite o solo Entrate
+    
+        const tipo = riga[3];  // Fissa, Extra, Risparmio
+        const sotto = riga[4]; // Sottocategoria
+        const importoStr = riga[5] ? riga[5].toString().replace("€", "").trim() : "0";
+        const importo = Math.abs(parseFloat(importoStr));
+    
+        totaleMacro += importo; // Calcoliamo il 100%
+    
+        let chiave = "";
+        if (viewLevel === "1") {
+          chiave = tipo; // Es: "Fissa"
+        } else if (viewLevel === "2") {
+          chiave = `${sotto} (${tipo})`; // Es: "Alimenti (Extra)"
+        }
+    
+        if (!aggregati[chiave]) {
+          aggregati[chiave] = { somma: 0, tipoFamiglia: tipo };
+        }
+        aggregati[chiave].somma += importo;
+      });
+    
+      // Se il totale è zero (es. non ci sono entrate questo mese), svuota il grafico
+      if (totaleMacro === 0) {
+        if (myPercentChart) myPercentChart.destroy();
+        return;
+      }
+    
+      const etichette = Object.keys(aggregati);
+      const valori = etichette.map(k => aggregati[k].somma);
+    
+      // Assegniamo i colori. Nella "Vista 2", tutte le sottocategorie "Extra" 
+      // avranno lo stesso colore della famiglia Extra, ma separate dal bordo bianco!
+      etichette.forEach(k => {
+        backgroundColors.push(colorMap[aggregati[k].tipoFamiglia]);
+      });
+    
+      if (myPercentChart) {
+        myPercentChart.destroy();
+      }
+    
+      const ctx = document.getElementById('percentChart').getContext('2d');
+      myPercentChart = new Chart(ctx, {
+        type: 'pie', // Torta piena
+        data: {
+          labels: etichette,
+          datasets: [{
+            data: valori,
+            backgroundColor: backgroundColors,
+            borderWidth: 2,
+            borderColor: '#ffffff' // Il bordo bianco separa visivamente le fette dello stesso colore
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 12 } } },
+            tooltip: {
+              callbacks: {
+                // Personalizziamo il Tooltip per mostrare la Percentuale!
+                label: function(context) {
+                  const valore = context.raw;
+                  const percentuale = ((valore / totaleMacro) * 100).toFixed(1);
+                  return ` ${context.label}: ${percentuale}% (${valore.toFixed(2)} €)`;
+                }
+              }
+            }
+          }
         }
       });
     }

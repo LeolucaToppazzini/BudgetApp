@@ -74,7 +74,7 @@
                 <div class="radio-group">
                   <input type="radio" id="viewLevel1" name="dashViewLevel" value="1" checked onchange="renderMonthlyChart()">
                   <label for="viewLevel1" class="radio-label" style="font-size: 13px; padding: 10px;">Entrate / Uscite</label>
-                  
+
                   <input type="radio" id="viewLevel2" name="dashViewLevel" value="2" onchange="renderMonthlyChart()">
                   <label for="viewLevel2" class="radio-label" style="font-size: 13px; padding: 10px;">Tipologia</label>
                 </div>
@@ -84,7 +84,31 @@
               <canvas id="monthlyChart"></canvas>
             </div>
             
-            <div id="dash-mensile-info" style="margin-top: 20px; text-align: center; font-weight: bold;"></div>
+            <div id="dash-mensile-info" style="margin-top: 15px; text-align: center; font-weight: bold;"></div>
+
+            <div style="margin-top: 30px; border-top: 2px solid #eee; padding-top: 20px;">
+              <h3 style="color: #1a73e8; text-align: center; margin-bottom: 15px;">Analisi Percentuale</h3>
+              
+              <div class="radio-group" style="margin-bottom: 10px;">
+                <input type="radio" id="percMacroUscita" name="percMacro" value="Uscita" checked onchange="renderPercentChart()">
+                <label for="percMacroUscita" class="radio-label" style="font-size: 13px; padding: 8px;">Solo Uscite</label>
+                
+                <input type="radio" id="percMacroEntrata" name="percMacro" value="Entrata" onchange="renderPercentChart()">
+                <label for="percMacroEntrata" class="radio-label" style="font-size: 13px; padding: 8px;">Solo Entrate</label>
+              </div>
+
+              <div class="radio-group" style="margin-bottom: 15px;">
+                <input type="radio" id="percView1" name="percView" value="1" checked onchange="renderPercentChart()">
+                <label for="percView1" class="radio-label" style="font-size: 13px; padding: 8px;">Per Tipologia</label>
+                
+                <input type="radio" id="percView2" name="percView" value="2" onchange="renderPercentChart()">
+                <label for="percView2" class="radio-label" style="font-size: 13px; padding: 8px;">Per Sottocategoria</label>
+              </div>
+
+              <div id="perc-chart-container" style="background: white; padding: 15px; border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); position: relative; height: 300px; margin-bottom: 30px;">
+                <canvas id="percentChart"></canvas>
+              </div>
+            </div>
 
           </div>
         </div>
