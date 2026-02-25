@@ -305,14 +305,14 @@
     function loadDashMensile() {
       const anno = document.getElementById('dashFilterAnno').value;
       const meseNome = document.getElementById('dashFilterMese').value.toLowerCase();
-      
+
       document.getElementById('dash-mensile-info').innerHTML = "Caricamento dati...";
-    
+
       const mesiMappa = {
         "gennaio": "01", "febbraio": "02", "marzo": "03", "aprile": "04", "maggio": "05", "giugno": "06",
         "luglio": "07", "agosto": "08", "settembre": "09", "ottobre": "10", "novembre": "11", "dicembre": "12"
       };
-    
+
       google.script.run.withSuccessHandler(function(rows) {
         // 1. Se non c'è proprio nessun dato nel foglio
         if (!rows || rows.length <= 1) {
@@ -321,21 +321,21 @@
           if (myPercentChart) myPercentChart.destroy(); // Svuota anche la torta
           return;
         }
-    
+
         const meseTarget = mesiMappa[meseNome];
         currentMonthData = []; // Svuotiamo i vecchi dati
-    
+
         // 2. Filtriamo solo i dati del mese selezionato
         for (let i = 1; i < rows.length; i++) {
           const riga = rows[i];
           if (!riga[0]) continue;
-          
+
           const partiData = riga[0].toString().split("/"); 
           if (partiData[1] === meseTarget && partiData[2] === anno) {
             currentMonthData.push(riga);
           }
         }
-    
+
         // 3. Se il mese selezionato è vuoto
         if (currentMonthData.length === 0) {
           document.getElementById('dash-mensile-info').innerHTML = `Nessun movimento registrato a ${meseNome} ${anno}.`;
@@ -439,7 +439,7 @@
       });
     }
 
-    // Funzione per il Grafico a Torta Percentuale
+    // Funzione per il Grafico a Torta Percentuale (Aggiornata con Vista "Bilancio")
     function renderPercentChart() {
       if (currentMonthData.length === 0) return;
     
@@ -447,27 +447,47 @@
       const viewLevel = document.querySelector('input[name="percView"]:checked').value;
       
       const aggregati = {};
-      let totaleMacro = 0;
+      let totaleMacro = 0; // Sarà la base per il calcolo del 100%
+      
+      let totaleEntrate = 0;
+      let totaleUscite = 0;
     
-      // Colori fissi per Tipologia per avere coerenza visiva
+      // Se scegliamo "Bilancio", dobbiamo prima calcolare il totale delle entrate per usarlo come base 100%
+      if (macroScelto === "Bilancio") {
+        currentMonthData.forEach(riga => {
+          if (riga[2] === "Entrata") {
+            totaleEntrate += Math.abs(parseFloat((riga[5] || "0").toString().replace("€", "").trim()));
+          }
+        });
+        totaleMacro = totaleEntrate; 
+      }
+    
+      // Colori: Fisse, Extra, Risparmio e il nuovo "Rimanente"
       const colorMap = {
-        "Fissa": macroScelto === "Uscita" ? "#c62828" : "#2e7d32", // Rosso scuro / Verde scuro
-        "Extra": macroScelto === "Uscita" ? "#ef5350" : "#66bb6a", // Rosso chiaro / Verde chiaro
-        "Risparmio": "#ffb300" // Giallo/Arancio per il risparmio
+        "Fissa": macroScelto === "Entrata" ? "#2e7d32" : "#c62828", // Verde scuro / Rosso scuro
+        "Extra": macroScelto === "Entrata" ? "#66bb6a" : "#ef5350", // Verde chiaro / Rosso chiaro
+        "Risparmio": "#ffb300", // Giallo
+        "Rimanente": "#42a5f5"  // Azzurro rassicurante per i soldi rimasti
       };
       
       const backgroundColors = [];
     
       currentMonthData.forEach(riga => {
         const macro = riga[2];
-        if (macro !== macroScelto) return; // Seleziona solo Uscite o solo Entrate
+        const tipo = riga[3];
+        const sotto = riga[4];
+        const importo = Math.abs(parseFloat((riga[5] || "0").toString().replace("€", "").trim()));
     
-        const tipo = riga[3];  // Fissa, Extra, Risparmio
-        const sotto = riga[4]; // Sottocategoria
-        const importoStr = riga[5] ? riga[5].toString().replace("€", "").trim() : "0";
-        const importo = Math.abs(parseFloat(importoStr));
+        // Filtri di visualizzazione
+        if (macroScelto === "Uscita" && macro !== "Uscita") return;
+        if (macroScelto === "Entrata" && macro !== "Entrata") return;
+        if (macroScelto === "Bilancio" && macro !== "Uscita") return; // Nel Bilancio plottiamo le fette delle Uscite
     
-        totaleMacro += importo; // Calcoliamo il 100%
+        if (macroScelto !== "Bilancio") {
+          totaleMacro += importo; // Calcoliamo la base se siamo in Solo Uscite o Solo Entrate
+        } else {
+          totaleUscite += importo; // Contiamo le spese totali per il Bilancio
+        }
     
         let chiave = "";
         if (viewLevel === "1") {
@@ -482,8 +502,19 @@
         aggregati[chiave].somma += importo;
       });
     
-      // Se il totale è zero (es. non ci sono entrate questo mese), svuota il grafico
-      if (totaleMacro === 0) {
+      // Aggiungiamo la fetta speciale "Saldo Rimanente" se siamo in modalità Bilancio
+      if (macroScelto === "Bilancio") {
+        if (totaleEntrate === 0) {
+          if (myPercentChart) myPercentChart.destroy();
+          return; // Non c'è bilancio senza entrate
+        }
+        const rimanente = totaleEntrate - totaleUscite;
+        if (rimanente > 0) {
+          aggregati["Saldo Rimanente"] = { somma: rimanente, tipoFamiglia: "Rimanente" };
+        }
+      }
+    
+      if (totaleMacro === 0 && macroScelto !== "Bilancio") {
         if (myPercentChart) myPercentChart.destroy();
         return;
       }
@@ -491,10 +522,8 @@
       const etichette = Object.keys(aggregati);
       const valori = etichette.map(k => aggregati[k].somma);
     
-      // Assegniamo i colori. Nella "Vista 2", tutte le sottocategorie "Extra" 
-      // avranno lo stesso colore della famiglia Extra, ma separate dal bordo bianco!
       etichette.forEach(k => {
-        backgroundColors.push(colorMap[aggregati[k].tipoFamiglia]);
+        backgroundColors.push(colorMap[aggregati[k].tipoFamiglia] || "#999");
       });
     
       if (myPercentChart) {
@@ -503,14 +532,14 @@
     
       const ctx = document.getElementById('percentChart').getContext('2d');
       myPercentChart = new Chart(ctx, {
-        type: 'pie', // Torta piena
+        type: 'pie',
         data: {
           labels: etichette,
           datasets: [{
             data: valori,
             backgroundColor: backgroundColors,
             borderWidth: 2,
-            borderColor: '#ffffff' // Il bordo bianco separa visivamente le fette dello stesso colore
+            borderColor: '#ffffff'
           }]
         },
         options: {
@@ -520,9 +549,9 @@
             legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 12 } } },
             tooltip: {
               callbacks: {
-                // Personalizziamo il Tooltip per mostrare la Percentuale!
                 label: function(context) {
                   const valore = context.raw;
+                  // Il calcolo della percentuale si basa su totaleMacro (che in "Bilancio" equivale alle Entrate Totali)
                   const percentuale = ((valore / totaleMacro) * 100).toFixed(1);
                   return ` ${context.label}: ${percentuale}% (${valore.toFixed(2)} €)`;
                 }
